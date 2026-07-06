@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TripSplit | Modern Expense Sharing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #fafafa; 
+            color: #18181b;
+        }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); align-items: center; justify-content: center; z-index: 50; }
+        .modal.active { display: flex; }
+        .shadcn-card { @apply bg-white border border-zinc-200 rounded-xl shadow-sm; }
+        .shadcn-input { @apply w-full px-3 py-2 bg-white border border-zinc-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent transition-all; }
+        .shadcn-btn-primary { @apply bg-zinc-900 text-zinc-50 px-4 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-all shadow-sm; }
+        .shadcn-btn-ghost { @apply px-3 py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition-all; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        zinc: {
+                            50: '#fafafa', 100: '#f4f4f5', 200: '#e4e4e7', 300: '#d4d4d8', 400: '#a1a1aa', 
+                            500: '#71717a', 600: '#52525b', 700: '#3f3f46', 800: '#27272a', 900: '#18181b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="antialiased">
+    <div id="app" class="max-w-4xl mx-auto p-6 md:py-12"></div>
+
+    <!-- Trip Create Modal -->
+    <div id="trip-modal" class="modal p-4">
+        <div class="bg-white border border-zinc-200 p-6 rounded-2xl shadow-2xl w-full max-w-md transform transition-all">
+            <h2 class="text-xl font-semibold tracking-tight mb-1">Create New Trip</h2>
+            <p class="text-zinc-500 text-sm mb-6">Start a new adventure and track your expenses.</p>
+            <div class="space-y-4">
+                <input id="new-trip-name" type="text" placeholder="e.g. Summer in Japan" class="w-full px-3 py-2 border border-zinc-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all">
+            </div>
+            <div class="flex justify-end gap-3 mt-8">
+                <button onclick="closeTripModal()" class="px-4 py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-all">Cancel</button>
+                <button onclick="createTrip()" class="bg-zinc-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-all shadow-sm">Create Trip</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trip Edit Modal -->
+    <div id="trip-edit-modal" class="modal p-4">
+        <div class="bg-white border border-zinc-200 p-6 rounded-2xl shadow-2xl w-full max-w-md transform transition-all">
+            <h2 class="text-xl font-semibold tracking-tight mb-1">Edit Trip</h2>
+            <p class="text-zinc-500 text-sm mb-6">Update the trip details below.</p>
+            <div class="space-y-4">
+                <input id="edit-trip-name" type="text" class="w-full px-3 py-2 border border-zinc-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all">
+            </div>
+            <div class="flex justify-end gap-3 mt-8">
+                <button onclick="closeTripEditModal()" class="px-4 py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-all">Cancel</button>
+                <button onclick="saveTripEdit()" class="bg-zinc-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-all shadow-sm">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tag Edit Modal -->
+    <div id="tag-edit-modal" class="modal p-4">
+        <div class="bg-white border border-zinc-200 p-6 rounded-2xl shadow-2xl w-full max-w-md transform transition-all">
+            <h2 class="text-xl font-semibold tracking-tight mb-1">Edit Person</h2>
+            <p class="text-zinc-500 text-sm mb-6">Correct the name of the participant.</p>
+            <div class="space-y-4">
+                <input id="edit-tag-name" type="text" class="w-full px-3 py-2 border border-zinc-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all">
+            </div>
+            <div class="flex justify-end gap-3 mt-8">
+                <button onclick="closeTagEditModal()" class="px-4 py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-all">Cancel</button>
+                <button onclick="saveTagEdit()" class="bg-zinc-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-all shadow-sm">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transaction Modal -->
+    <div id="tx-modal" class="modal p-4">
+        <div class="bg-white border border-zinc-200 p-6 rounded-2xl shadow-2xl w-full max-w-md">
+            <h2 id="tx-modal-title" class="text-xl font-semibold tracking-tight mb-1">Add Expense</h2>
+            <p class="text-zinc-500 text-sm mb-6">Enter the transaction details below.</p>
+            <form id="tx-form" enctype="multipart/form-data" class="space-y-5">
+                <input type="hidden" id="tx-id-hidden">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1.5">Description</label>
+                    <input name="description" id="tx-desc" type="text" required placeholder="Dinner, Gas, Hotel..." class="w-full px-3 py-2 border border-zinc-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1.5">Amount ($)</label>
+                    <input name="amount" id="tx-amount" type="number" step="0.01" required placeholder="0.00" class="w-full px-3 py-2 border border-zinc-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1.5">Paid By</label>
+                    <select name="owner_tag_id" id="tx-owner" required class="w-full px-3 py-2 border border-zinc-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1.5">Split With</label>
+                    <div id="tx-splits" class="grid grid-cols-2 gap-2 p-3 border border-zinc-200 rounded-md max-h-40 overflow-y-auto bg-zinc-50"></div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1.5">Receipt</label>
+                    <input name="receipt" type="file" accept="image/*" class="w-full text-xs text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-zinc-100 file:text-zinc-700 hover:file:bg-zinc-200 cursor-pointer">
+                </div>
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="closeTxModal()" class="px-4 py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-all">Cancel</button>
+                    <button type="submit" class="bg-zinc-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-all shadow-sm">Save Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Participant Deletion Modal -->
+    <div id="tag-delete-modal" class="modal p-4">
+        <div class="bg-white border border-zinc-200 p-6 rounded-2xl shadow-2xl w-full max-w-md">
+            <h2 class="text-xl font-semibold tracking-tight mb-1">Delete Participant</h2>
+            <p id="tag-delete-msg" class="text-zinc-500 text-sm mb-6"></p>
+            
+            <div id="tag-transfer-section" class="hidden space-y-4 mb-6">
+                <label class="block text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1.5">Transfer Ownership To</label>
+                <select id="transfer-owner-select" class="w-full px-3 py-2 border border-zinc-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all"></select>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <button id="confirm-delete-tag-btn" class="bg-red-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700 transition-all shadow-sm">Delete Person & Their Expenses</button>
+                <button id="confirm-transfer-tag-btn" class="bg-zinc-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-all shadow-sm">Transfer Expenses & Delete</button>
+                <button onclick="closeTagDeleteModal()" class="px-4 py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-all">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = window.location.origin + '/api';
+        let currentTripId = null;
+
+        async function apiRequest(url, method = 'GET', body = null) {
+            try {
+                const options = { method };
+                if (body) {
+                    if (body instanceof FormData) {
+                        options.body = body;
+                    } else {
+                        options.headers = { 'Content-Type': 'application/json' };
+                        options.body = JSON.stringify(body);
+                    }
+                }
+                const res = await fetch(url, options);
+                if (!res.ok) throw new Error(`Server error: ${res.status}`);
+                return res.json();
+            } catch (e) {
+                console.error("API Request Failed:", e);
+                document.getElementById('app').innerHTML = `
+                    <div class="bg-red-50 border border-red-200 text-red-600 p-4 rounded-xl max-w-md mx-auto mt-10">
+                        <p class="font-semibold">Connection Error</p>
+                        <p class="text-sm opacity-80">Could not connect to the server. Make sure <code class="bg-red-100 px-1 rounded">node server.js</code> is running.</p>
+                    </div>
+                `;
+                throw e;
+            }
+        }
+
+        function togglePersonDetails(id) {
+            const el = document.getElementById(`details-${id}`);
+            if (el) el.classList.toggle('hidden');
+        }
+
+        async function renderDashboard() {
+            const trips = await apiRequest(`${API}/trips`);
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="flex justify-between items-end mb-10">
+                    <div>
+                        <h1 class="text-3xl font-bold tracking-tight text-zinc-900">My Trips</h1>
+                        <p class="text-zinc-500 text-sm mt-1">Manage your shared travel expenses</p>
+                    </div>
+                    <button onclick="openTripModal()" class="bg-zinc-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-all shadow-sm">+ New Trip</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${trips.map(t => `
+                        <div class="bg-white border border-zinc-200 p-5 rounded-xl shadow-sm relative group transition-all hover:border-zinc-400">
+                            <div class="flex justify-between items-center cursor-pointer" onclick="openTrip('${t.id}')">
+                                <span class="text-lg font-semibold text-zinc-900">${t.name}</span>
+                                <span class="text-zinc-300 group-hover:text-zinc-900 transition-all">→</span>
+                            </div>
+                            <div class="flex gap-2 mt-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button onclick="editTrip('${t.id}', '${t.name}')" class="text-xs text-zinc-400 hover:text-zinc-900 underline decoration-zinc-200">Edit</button>
+                                <button onclick="deleteTrip('${t.id}')" class="text-xs text-red-400 hover:text-red-600 underline decoration-red-200">Delete</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        async function openTrip(id) {
+            currentTripId = id;
+            const app = document.getElementById('app');
+            app.innerHTML = `<div class="flex flex-col items-center justify-center py-20 space-y-4">
+                                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
+                                <p class="text-sm text-zinc-500">Loading trip data...</p>
+                            </div>`;
+            
+            const [tags, transactions, balances] = await Promise.all([
+                apiRequest(`${API}/trips/${id}/tags`),
+                apiRequest(`${API}/trips/${id}/transactions`),
+                apiRequest(`${API}/trips/${id}/balances`)
+            ]);
+
+            const balanceHtml = balances.map(b => {
+                // Group debts by owner
+                const ownerGroups = {};
+                transactions.filter(tx => 
+                    tx.splits.some(s => s.id == b.id) && tx.owner_tag_id != b.id
+                ).forEach(tx => {
+                    const share = tx.amount / tx.splits.length;
+                    if (!ownerGroups[tx.owner_name]) {
+                        ownerGroups[tx.owner_name] = { total: 0, items: [] };
+                    }
+                    ownerGroups[tx.owner_name].total += share;
+                    ownerGroups[tx.owner_name].items.push({ desc: tx.description, share: share });
+                });
+
+                const ownerNames = Object.keys(ownerGroups);
+                const debtDetails = ownerNames.length > 0 
+                    ? ownerNames.map(owner => `
+                        <div class="mb-3 last:mb-0">
+                            <div class="flex justify-between items-center py-1 border-b border-zinc-200">
+                                <span class="text-[11px] font-bold text-zinc-800 uppercase tracking-tight">Owed to ${owner}</span>
+                                <span class="text-[11px] font-bold text-zinc-900">$${ownerGroups[owner].total.toFixed(2)} Total</span>
+                            </div>
+                            <div class="space-y-1 mt-1">
+                                ${ownerGroups[owner].items.map(item => `
+                                    <div class="flex justify-between text-[10px] py-1 px-1 text-zinc-500">
+                                        <span>${item.desc}</span>
+                                        <span class="font-medium text-zinc-700">Share: $${item.share.toFixed(2)}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('')
+                    : '<div class="text-xs text-zinc-400 py-3 italic text-center">No debts for this person</div>';
+
+                return `
+                    <div class="border border-zinc-200 rounded-lg overflow-hidden mb-3 transition-all">
+                        <div onclick="togglePersonDetails(${b.id})" class="flex justify-between p-3 cursor-pointer hover:bg-zinc-50 transition-colors">
+                            <span class="text-sm font-medium text-zinc-700">${b.name}</span>
+                            <span class="${b.balance >= 0 ? 'text-green-600' : 'text-red-600'} text-sm font-bold">
+                                ${b.balance >= 0 ? '+' : ''}${b.balance.toFixed(2)}
+                            </span>
+                        </div>
+                        <div id="details-${b.id}" class="hidden bg-zinc-50 px-3 py-2 border-t border-zinc-200">
+                            <p class="text-[10px] uppercase text-zinc-400 font-bold mb-2 tracking-widest">Debt Breakdown</p>
+                            ${debtDetails}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            app.innerHTML = `
+                <div class="flex items-center justify-between mb-8">
+                    <button onclick="renderDashboard()" class="flex items-center gap-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-all">
+                        <span>←</span> Back to Trips
+                    </button>
+                    <button onclick="openTxModal()" class="bg-zinc-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-all shadow-sm">+ Add Expense</button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="space-y-8">
+                        <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-sm">
+                            <h3 class="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">Net Balances</h3>
+                            <div class="space-y-1">${balanceHtml}</div>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-sm">
+                            <h3 class="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">Participants</h3>
+                            <div class="flex flex-wrap gap-2 mb-6">
+                                ${tags.map(t => `
+                                    <span class="group relative text-xs font-medium px-2 py-1 bg-zinc-100 text-zinc-600 rounded-md border border-zinc-200 cursor-pointer hover:bg-white transition-all" onclick="event.stopPropagation(); handleParticipantClick(${t.id}, '${t.name}')">
+                                        ${t.name}
+                                        <div class="absolute top-full left-0 hidden group-hover:flex flex-col bg-white border border-zinc-200 shadow-lg rounded-md p-1 z-10 min-w-[80px]">
+                                            <button onclick="event.stopPropagation(); editTag(${t.id}, '${t.name}')" class="text-[10px] px-2 py-1 hover:bg-zinc-100 text-left text-zinc-600 rounded">Edit</button>
+                                            <button onclick="event.stopPropagation(); initDeleteTag(${t.id}, '${t.name}')" class="text-[10px] px-2 py-1 hover:bg-red-50 text-left text-red-500 rounded">Delete</button>
+                                        </div>
+                                    </span>
+                                `).join('')}
+                            </div>
+                            <div class="flex gap-2">
+                                <input id="new-tag-name" type="text" placeholder="Add name..." class="flex-1 px-3 py-2 border border-zinc-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all">
+                                <button onclick="addUserTag()" class="bg-zinc-900 text-white px-3 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-all">Add</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">Transaction History</h3>
+                            <div class="flex gap-2">
+                                <button onclick="toggleMultiDelete()" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 transition-all">Select All</button>
+                                <button id="bulk-delete-btn" onclick="bulkDeleteTxs()" class="hidden text-xs font-medium text-red-500 hover:text-red-600 transition-all">Delete Selected</button>
+                            </div>
+                        </div>
+                        <div class="space-y-3">
+                            ${transactions.length === 0 ? 
+                                `<div class="text-center py-20 bg-white border border-dashed border-zinc-300 rounded-2xl">
+                                    <p class="text-zinc-400 text-sm">No expenses recorded for this trip yet.</p>
+                                </div>` : 
+                                transactions.map(tx => `
+                                    <div class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm flex justify-between items-center group hover:border-zinc-300 transition-all">
+                                        <div class="flex-1 flex gap-4">
+                                            <input type="checkbox" class="tx-checkbox mt-2 mr-2" value="${tx.id}">
+                                            ${tx.receipt_url ? `
+                                                <div class="w-16 h-16 rounded-lg overflow-hidden border border-zinc-200 bg-zinc-100 flex-shrink-0">
+                                                    <img src="${API.replace('/api', '')}${tx.receipt_url}" class="w-full h-full object-cover" alt="receipt">
+                                                </div>
+                                            ` : `
+                                                <div class="w-16 h-16 rounded-lg border border-zinc-200 bg-zinc-100 flex-shrink-0 flex items-center justify-center text-zinc-400">
+                                                    <span class="text-[10px]">No image</span>
+                                                </div>
+                                            `}
+                                            <div class="min-w-0">
+                                                <p class="font-semibold text-zinc-900 leading-tight truncate">${tx.description}</p>
+                                                <p class="text-xs text-zinc-500 mt-1">${tx.owner_name} paid</p>
+                                                <div class="flex flex-wrap gap-1.5 mt-3">
+                                                    ${tx.splits.map(s => `<span class="text-[10px] font-medium bg-zinc-100 text-zinc-600 px-2 py-0.5 rounded border border-zinc-200">${s.name}</span>`).join('')}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="flex flex-col items-end gap-3">
+                                            <p class="font-bold text-lg text-zinc-900">$${tx.amount.toFixed(2)}</p>
+                                            <div class="flex gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                ${tx.receipt_url ? `<a href="${API.replace('/api', '')}${tx.receipt_url}" target="_blank" class="text-xs text-zinc-400 hover:text-zinc-900 transition-all underline decoration-zinc-200">View Full</a>` : ''}
+                                                <button onclick="editTx(${tx.id})" class="text-xs text-zinc-400 hover:text-zinc-900 transition-all underline decoration-zinc-200">Edit</button>
+                                                <button onclick="deleteTx(${tx.id})" class="text-xs text-red-400 hover:text-red-600 transition-all underline decoration-red-200">Delete</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            const headerH1 = app.querySelector('h1');
+            if (headerH1) {
+                const tripData = await apiRequest(`${API}/trips`);
+                const myTrip = tripData.find(t => t.id == id);
+                if (myTrip) headerH1.innerText = myTrip.name;
+            }
+        }
+
+        async function addUserTag() {
+            const input = document.getElementById('new-tag-name');
+            if (!input.value) return;
+            await apiRequest(`${API}/trips/${currentTripId}/tags`, 'POST', { name: input.value });
+            input.value = '';
+            await openTrip(currentTripId);
+        }
+
+        function openTripModal() { document.getElementById('trip-modal').classList.add('active'); }
+        function closeTripModal() { document.getElementById('trip-modal').classList.remove('active'); }
+        async function createTrip() {
+            const name = document.getElementById('new-trip-name').value;
+            if (!name) return;
+            await apiRequest(`${API}/trips`, 'POST', { name });
+            document.getElementById('new-trip-name').value = '';
+            closeTripModal();
+            await renderDashboard();
+        }
+
+        function openTripEditModal(id, name) {
+            document.getElementById('trip-edit-modal').classList.add('active');
+            document.getElementById('edit-trip-name').value = name;
+            document.getElementById('edit-trip-name').dataset.id = id;
+        }
+        function closeTripEditModal() { document.getElementById('trip-edit-modal').classList.remove('active'); }
+        async function saveTripEdit() {
+            const id = document.getElementById('edit-trip-name').dataset.id;
+            const name = document.getElementById('edit-trip-name').value;
+            await apiRequest(`${API}/trips/${id}`, 'PUT', { name });
+            closeTripEditModal();
+            await renderDashboard();
+        }
+        async function deleteTrip(id) {
+            if (confirm('Are you sure you want to delete this trip and all its data?')) {
+                await apiRequest(`${API}/trips/${id}`, 'DELETE');
+                await renderDashboard();
+            }
+        }
+
+        function openTagEditModal(id, name) {
+            document.getElementById('tag-edit-modal').classList.add('active');
+            document.getElementById('edit-tag-name').value = name;
+            document.getElementById('edit-tag-name').dataset.id = id;
+        }
+        function closeTagEditModal() { document.getElementById('tag-edit-modal').classList.remove('active'); }
+        async function saveTagEdit() {
+            const id = document.getElementById('edit-tag-name').dataset.id;
+            const name = document.getElementById('edit-tag-name').value;
+            await apiRequest(`${API}/tags/${id}`, 'PUT', { name });
+            closeTagEditModal();
+            await openTrip(currentTripId);
+        }
+
+        // NEW Participant Deletion Logic
+        let tagToDeleteId = null;
+        async function initDeleteTag(id, name) {
+            tagToDeleteId = id;
+            const transactions = await apiRequest(`${API}/trips/${currentTripId}/transactions`);
+            const isOwner = transactions.some(tx => tx.owner_tag_id == id);
+            const tags = await apiRequest(`${API}/trips/${currentTripId}/tags`);
+            
+            const msgEl = document.getElementById('tag-delete-msg');
+            const transferSection = document.getElementById('tag-transfer-section');
+            const transferBtn = document.getElementById('confirm-transfer-tag-btn');
+            const deleteBtn = document.getElementById('confirm-delete-tag-btn');
+
+            msgEl.innerText = `Are you sure you want to delete ${name}?`;
+            
+            if (isOwner) {
+                msgEl.innerText += ` This person owns one or more transactions.`;
+                transferSection.classList.remove('hidden');
+                transferBtn.classList.remove('hidden');
+                
+                const select = document.getElementById('transfer-owner-select');
+                select.innerHTML = tags
+                    .filter(t => t.id != id)
+                    .map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+                
+                if (tags.length <= 1) {
+                    transferSection.classList.add('hidden');
+                    transferBtn.classList.add('hidden');
+                    deleteBtn.innerText = "Delete Person & All Their Expenses";
+                }
+            } else {
+                transferSection.classList.add('hidden');
+                transferBtn.classList.add('hidden');
+                deleteBtn.innerText = "Confirm Delete";
+            }
+            
+            document.getElementById('tag-delete-modal').classList.add('active');
+        }
+
+        function handleParticipantClick(id, name) {
+            // This is called when the name badge is clicked
+            // It directly triggers the delete initialization
+            initDeleteTag(id, name);
+        }
+
+        function closeTagDeleteModal() { 
+            document.getElementById('tag-delete-modal').classList.remove('active'); 
+            tagToDeleteId = null;
+        }
+
+        document.getElementById('confirm-delete-tag-btn').onclick = async () => {
+            if (tagToDeleteId) {
+                await apiRequest(`${API}/tags/${tagToDeleteId}`, 'DELETE');
+                closeTagDeleteModal();
+                await openTrip(currentTripId);
+            }
+        };
+
+        document.getElementById('confirm-transfer-tag-btn').onclick = async () => {
+            const newOwnerId = document.getElementById('transfer-owner-select').value;
+            if (!tagToDeleteId || !newOwnerId) return;
+
+            const transactions = await apiRequest(`${API}/trips/${currentTripId}/transactions`);
+            const ownedTxs = transactions.filter(tx => tx.owner_tag_id == tagToDeleteId);
+
+            for (const tx of ownedTxs) {
+                // Transfer ownership by putting it back to API
+                await apiRequest(`${API}/trips/${currentTripId}/transactions/${tx.id}`, 'PUT', {
+                    amount: tx.amount,
+                    description: tx.description,
+                    owner_tag_id: newOwnerId,
+                    split_tags: JSON.stringify(tx.splits.map(s => s.id))
+                });
+            }
+
+            await apiRequest(`${API}/tags/${tagToDeleteId}`, 'DELETE');
+            closeTagDeleteModal();
+            await openTrip(currentTripId);
+        };
+
+        function openTxModal() {
+            document.getElementById('tx-modal').classList.add('active');
+            document.getElementById('tx-modal-title').innerText = 'Add Expense';
+            document.getElementById('tx-id-hidden').value = '';
+            document.getElementById('tx-form').reset();
+            setupTxForm();
+        }
+        async function editTx(id) {
+            const transactions = await apiRequest(`${API}/trips/${currentTripId}/transactions`);
+            const tx = transactions.find(t => t.id == id);
+            if (!tx) return;
+            document.getElementById('tx-modal').classList.add('active');
+            document.getElementById('tx-modal-title').innerText = 'Edit Expense';
+            document.getElementById('tx-id-hidden').value = tx.id;
+            document.getElementById('tx-desc').value = tx.description;
+            document.getElementById('tx-amount').value = tx.amount;
+            await setupTxForm(tx);
+        }
+        async function setupTxForm(tx = null) {
+            const tags = await apiRequest(`${API}/trips/${currentTripId}/tags`);
+            const ownerSelect = document.getElementById('tx-owner');
+            const splitDiv = document.getElementById('tx-splits');
+            ownerSelect.innerHTML = tags.map(t => `<option value="${t.id}" ${tx && tx.owner_tag_id == t.id ? 'selected' : ''}>${t.name}</option>`).join('');
+            splitDiv.innerHTML = tags.map(t => {
+                const isChecked = tx ? tx.splits.some(s => s.id == t.id) : true;
+                return `<label class="flex items-center gap-2 text-xs cursor-pointer py-1 px-2 rounded hover:bg-zinc-200 transition-all">
+                        <input type="checkbox" name="split_tag" value="${t.id}" ${isChecked ? 'checked' : ''} class="rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900">
+                        <span class="text-zinc-600 font-medium">${t.name}</span>
+                    </label>`;
+            }).join('');
+        }
+        function closeTxModal() { document.getElementById('tx-modal').classList.remove('active'); }
+
+        document.getElementById('tx-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const txId = document.getElementById('tx-id-hidden').value;
+            const selectedSplits = Array.from(document.querySelectorAll('input[name="split_tag"]:checked')).map(cb => cb.value);
+            formData.set('split_tags', JSON.stringify(selectedSplits));
+            if (txId) {
+                await apiRequest(`${API}/trips/${currentTripId}/transactions/${txId}`, 'PUT', formData);
+            } else {
+                await apiRequest(`${API}/trips/${currentTripId}/transactions`, 'POST', formData);
+            }
+            e.target.reset();
+            closeTxModal();
+            await openTrip(currentTripId);
+        };
+
+        function toggleMultiDelete() {
+            const checkboxes = document.querySelectorAll('.tx-checkbox');
+            const allChecked = checkboxes.length > 0 && Array.from(checkboxes).every(cb => cb.checked);
+            checkboxes.forEach(cb => cb.checked = !allChecked);
+            document.getElementById('bulk-delete-btn').classList.toggle('hidden');
+        }
+
+        async function bulkDeleteTxs() {
+            const selected = Array.from(document.querySelectorAll('.tx-checkbox:checked')).map(cb => cb.value);
+            if (selected.length === 0) return;
+            if (confirm(`Delete ${selected.length} selected transactions?`)) {
+                await apiRequest(`${API}/trips/${currentTripId}/transactions`, 'DELETE', { ids: selected });
+                await openTrip(currentTripId);
+            }
+        }
+
+        async function deleteTx(id) {
+            if (confirm('Delete this transaction?')) {
+                await apiRequest(`${API}/trips/${currentTripId}/transactions`, 'DELETE', { ids: [id] });
+                await openTrip(currentTripId);
+            }
+        }
+
+        renderDashboard();
+    </script>
+</body>
+</html>
