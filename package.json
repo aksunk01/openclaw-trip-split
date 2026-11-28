@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "setup": "scripts/setup.sh",
     "dev": "scripts/dev-start.sh",
     "dev:stop": "scripts/dev-stop.sh",
     "prod": "scripts/prod-start.sh",

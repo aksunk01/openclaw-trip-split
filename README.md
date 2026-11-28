@@ -96,6 +96,16 @@ returns anything malformed, the scan just comes back empty/low-confidence instea
 
 ## Running it
 
+### Fresh Linux server
+
+`scripts/setup.sh` installs everything needed (Docker, Ollama, the receipt-scanning model) and
+brings the app up via Docker Compose. Idempotent — safe to re-run. Supports Debian/Ubuntu (apt)
+and RHEL/Fedora (dnf):
+
+```bash
+npm run setup
+```
+
 ### Development
 
 Runs the backend (nodemon, auto-migrates the SQLite database) and frontend (Vite) as local
