@@ -8,6 +8,8 @@ Everything runs locally. There's no login, no cloud database, and the one AI fea
 scanning) calls a model running on your own machine via [Ollama](https://ollama.com) — no data
 ever leaves the machine.
 
+See [`features.md`](./features.md) for the original feature spec this app was built against.
+
 ## Features
 
 ### Trips
@@ -73,7 +75,8 @@ split-math logic each live in their own small service module rather than inline 
 **Frontend** — React + Vite + TypeScript, styled with Tailwind and [shadcn/ui](https://ui.shadcn.com)
 components, TanStack Query for server state, react-hook-form + zod for forms, and Recharts for the
 spend-by-category chart. The layout is a persistent sidebar (trip switcher, per-trip navigation)
-around four views per trip: Overview, Expenses, Balances, and Settle Up.
+around four views per trip: Overview, Expenses, Balances, and Settle Up. Dark mode is the default
+theme, with a toggle to switch to light.
 
 **AI** — a single call to a local Ollama server (`/api/generate`) with the receipt image and a
 prompt asking for structured JSON back (merchant, date, total, line items, a confidence flag).
@@ -87,6 +90,8 @@ returns anything malformed, the scan just comes back empty/low-confidence instea
   ```bash
   ollama pull qwen2.5vl:7b
   ```
+  (Receipt scanning will fail gracefully with an error toast if Ollama isn't reachable — nothing
+  else in the app depends on it.)
 - Docker + Docker Compose (only needed for the containerized/production path)
 
 ## Running it

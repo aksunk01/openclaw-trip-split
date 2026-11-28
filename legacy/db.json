@@ -1,0 +1,57 @@
+{
+  "trips": [
+    {
+      "id": 1783907245057,
+      "name": "japan",
+      "created_at": "2026-07-13T01:47:25.057Z"
+    }
+  ],
+  "user_tags": [
+    {
+      "id": 1783911111616,
+      "name": "ja",
+      "trip_id": 1783907245057
+    },
+    {
+      "id": 1783911114522,
+      "name": "ag",
+      "trip_id": 1783907245057
+    }
+  ],
+  "transactions": [
+    {
+      "id": 1783911120048,
+      "trip_id": 1783907245057,
+      "amount": 2,
+      "description": "f",
+      "receipt_url": null,
+      "owner_tag_id": 1783911111616
+    },
+    {
+      "id": 1783913187722,
+      "trip_id": 1783907245057,
+      "amount": 20,
+      "description": "gas",
+      "receipt_url": null,
+      "owner_tag_id": 1783911114522
+    }
+  ],
+  "transaction_splits": [
+    {
+      "transaction_id": 1783911120048,
+      "user_tag_id": 1783911111616
+    },
+    {
+      "transaction_id": 1783911120048,
+      "user_tag_id": 1783911114522
+    },
+    {
+      "transaction_id": 1783913187722,
+      "user_tag_id": 1783911111616
+    },
+    {
+      "transaction_id": 1783913187722,
+      "user_tag_id": 1783911114522
+    }
+  ]
+}
