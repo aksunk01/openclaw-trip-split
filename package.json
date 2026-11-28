@@ -1,26 +1,11 @@
 {
-  "name": "openclaw-trip-split",
+  "name": "tripsplit",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "clsx": "^2.1.1",
-    "cors": "^2.8.6",
-    "express": "^5.2.1",
-    "knex": "^3.3.0",
-    "lucide-react": "^1.23.0",
-    "multer": "^2.2.0",
-    "sqlite": "^5.1.1",
-    "sqlite3": "^6.0.1",
-    "tailwind-merge": "^3.6.0"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.14"
+    "dev": "scripts/dev-start.sh",
+    "dev:stop": "scripts/dev-stop.sh",
+    "prod": "scripts/prod-start.sh",
+    "prod:stop": "scripts/prod-stop.sh"
   }
 }

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.log
+
+backend/data/*.sqlite3
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+.dev-pids
+*.dev.log
+
+.DS_Store
