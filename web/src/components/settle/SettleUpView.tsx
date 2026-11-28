@@ -33,8 +33,8 @@ export function SettleUpView({ tripId }: { tripId: string }) {
           )}
 
           {suggestions?.map((s, i) => (
-            <div key={i} className="flex items-center justify-between rounded-xl border p-4">
-              <div className="flex items-center gap-3">
+            <div key={i} className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-3">
                 <Avatar className="size-8">
                   <AvatarFallback className="text-xs">{initials(s.from.name)}</AvatarFallback>
                 </Avatar>
@@ -45,7 +45,7 @@ export function SettleUpView({ tripId }: { tripId: string }) {
                 </Avatar>
                 <span className="text-sm font-medium">{s.to.name}</span>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
                 <span className="text-base font-semibold">{formatMoney(s.amount, trip?.currency)}</span>
                 <Button
                   size="sm"

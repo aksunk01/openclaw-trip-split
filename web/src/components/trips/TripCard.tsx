@@ -22,7 +22,7 @@ export function TripCard({
 }) {
   return (
     <Card className="group relative gap-3 p-5">
-      <div className="absolute top-3 right-3 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="absolute top-3 right-3 opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="size-7">
